@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yasin's Tank- & Umweg-Rechner</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 2rem; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { color: #38bdf8; margin-bottom: 0.25rem; }
+        p.subtitle { color: #94a3b8; margin-top: 0; margin-bottom: 2rem; }
+        .card { background: #1e293b; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); margin-bottom: 1.5rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+        label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 0.4rem; }
+        input, select { width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; font-size: 1rem; }
+        button { margin-top: 1.2rem; width: 100%; padding: 0.8rem; background: #0284c7; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+        button:hover { background: #0369a1; }
+        .error { background: #7f1d1d; color: #fecaca; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; }
+        .station { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-left: 4px solid #38bdf8; }
+        .station.best { border-left-color: #22c55e; background: #17253b; }
+        .badge { background: #22c55e; color: #052e16; font-size: 0.75rem; font-weight: bold; padding: 0.2rem 0.6rem; border-radius: 999px; margin-left: 0.5rem; }
+        .price-big { font-size: 1.6rem; font-weight: bold; color: #38bdf8; text-align: right; }
+        .station.best .price-big { color: #4ade80; }
+        .meta { font-size: 0.85rem; color: #94a3b8; margin-top: 0.3rem; }
+        .tip { margin-top: 0.6rem; font-size: 0.85rem; color: #fbbf24; background: rgba(251, 191, 36, 0.1); padding: 0.4rem 0.7rem; border-radius: 6px; display: inline-block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⛽ Yasin's Tank- & Umweg-Rechner</h1>
+        <p class="subtitle">Berechnet den echten Bestpreis inklusive Anfahrtskosten & E5/E10-Verbrauchsvergleich</p>
+
+        <form method="POST" class="card">
+            <div class="grid">
+                <div>
+                    <label>Ort oder PLZ</label>
+                    <input type="text" name="location" value="{{ form.location }}" required>
+                </div>
+                <div>
+                    <label>Umkreis (km)</label>
+                    <select name="radius">
+                        {% for r in [2, 5, 10, 15, 25] %}
+                        <option value="{{ r }}" {% if form.radius == r %}selected{% endif %}>{{ r }} km</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>Kraftstoff</label>
+                    <select name="fuel_type">
+                        <option value="e10" {% if form.fuel_type == 'e10' %}selected{% endif %}>Super E10</option>
+                        <option value="e5" {% if form.fuel_type == 'e5' %}selected{% endif %}>Super E5</option>
+                        <option value="diesel" {% if form.fuel_type == 'diesel' %}selected{% endif %}>Diesel</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Tankmenge (Liter)</label>
+                    <input type="number" step="1" name="liters" value="{{ form.liters }}" required>
+                </div>
+                <div>
+                    <label>Verbrauch (L / 100 km)</label>
+                    <input type="number" step="0.1" name="consumption" value="{{ form.consumption }}" required>
+                </div>
+                <div>
+                    <label>E10 Mehrverbrauch (%)</label>
+                    <input type="number" step="0.1" name="e10_extra_pct" value="{{ form.e10_extra_pct }}" required>
+                </div>
+            </div>
+            <button type="submit">Günstigste Tankstelle berechnen</button>
+        </form>
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        {% for s in stations %}
+        <div class="card station {% if loop.first %}best{% endif %}">
+            <div>
+                <strong>{{ s.brand }} – {{ s.name }}</strong>
+                {% if loop.first %}<span class="badge">Echter Testsieger</span>{% endif %}
+                <div class="meta">{{ s.street }}, {{ s.place }} • Entfernung: {{ s.dist }} km (Hin & Zurück: {{ (s.dist * 2)|round(1) }} km)</div>
+                <div class="meta">Umwegkosten: <strong>{{ "%.2f"|format(s.detour_cost) }} €</strong> • Effektiver Literpreis inkl. Fahrt: <strong>{{ "%.3f"|format(s.effective_price) }} €/L</strong></div>
+                {% if s.e10_tip %}
+                <div class="tip">💡 {{ s.e10_tip }}</div>
+                {% endif %}
+            </div>
+            <div>
+                <div class="price-big">{{ "%.3f"|format(s.price) }} €/L</div>
+                <div class="meta" style="text-align: right;">Gesamt: <strong>{{ "%.2f"|format(s.total_cost) }} €</strong></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+</html>
